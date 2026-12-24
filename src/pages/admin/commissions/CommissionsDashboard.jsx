@@ -143,6 +143,7 @@ export const CommissionsDashboard = () => {
   });
 
   const totalCommission = filteredTxs.reduce((sum, tx) => sum + tx.amount, 0);
+  const totalAddedToDebt = filteredTxs.reduce((sum, tx) => sum + tx.addedToDebt, 0);
 
   if (loading) return <Loader label="جاري تحميل العمولات وطلبات السحب" />;
 
@@ -238,7 +239,11 @@ export const CommissionsDashboard = () => {
           <div>
             <h3 style={{ margin: 0 }}>تقرير العمولات</h3>
             <div style={{ fontSize: 32, fontWeight: 'bold', color: 'var(--color-success)', marginTop: 8 }}>
-              {totalCommission} ر.س
+              {totalCommission.toLocaleString('en-US')} ر.س
+            </div>
+            <div className="text-helper" style={{ marginTop: 4 }}>
+              المحصّل فعلاً: من المحفظة في الرحلات القديمة، أو مدفوعاً إلكترونياً في رحلات الكاش.
+              {totalAddedToDebt > 0 && ` إضافة إلى ${totalAddedToDebt.toLocaleString('en-US')} ر.س أُضيفت لمستحقات الحسابات ولم تُحصَّل بعد.`}
             </div>
           </div>
 
@@ -260,6 +265,7 @@ export const CommissionsDashboard = () => {
                 <tr style={{ borderBottom: '1px solid var(--color-border)', color: 'var(--color-text-muted)', fontSize: 14 }}>
                   <th style={{ padding: '12px 16px' }}>رقم الحركة</th>
                   <th style={{ padding: '12px 16px' }}>الحساب</th>
+                  <th style={{ padding: '12px 16px' }}>النوع</th>
                   <th style={{ padding: '12px 16px' }}>رقم الشحنة</th>
                   <th style={{ padding: '12px 16px' }}>المبلغ</th>
                   <th style={{ padding: '12px 16px' }}>التاريخ</th>
@@ -270,6 +276,7 @@ export const CommissionsDashboard = () => {
                   <tr key={tx.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
                     <td style={{ padding: '16px' }}>{tx.id}</td>
                     <td style={{ padding: '16px' }}>{tx.userName}</td>
+                    <td style={{ padding: '16px' }}>{tx.type === 'COMMISSION_PAYMENT' ? 'مدفوعة إلكترونياً' : tx.addedToDebt > 0 && tx.amount === 0 ? 'أُضيفت للمستحقات' : 'خصم من المحفظة'}</td>
                     <td style={{ padding: '16px' }}>
                       {tx.shipmentId ? (
                         <a
@@ -281,7 +288,10 @@ export const CommissionsDashboard = () => {
                         </a>
                       ) : '—'}
                     </td>
-                    <td style={{ padding: '16px', fontWeight: 600, color: 'var(--color-success)' }}>{tx.amount} ر.س</td>
+                    <td style={{ padding: '16px', fontWeight: 600, color: 'var(--color-success)' }}>
+                      {tx.amount.toLocaleString('en-US')} ر.س
+                      {tx.addedToDebt > 0 && <div className="text-helper" style={{ fontWeight: 400 }}>+ {tx.addedToDebt.toLocaleString('en-US')} ر.س للمستحقات</div>}
+                    </td>
                     <td style={{ padding: '16px' }}>{tx.date ? tx.date.toLocaleString('ar-SA') : '—'}</td>
                   </tr>
                 ))}

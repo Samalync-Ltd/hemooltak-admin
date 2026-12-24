@@ -4,7 +4,7 @@ import { Card } from '../../../components/common/Card';
 import { Button } from '../../../components/common/Button';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { getShipmentDetails, toArabicError } from '../../../services/firebaseAdmin';
-import { TruckTypeAr, TripStageAr, TripStatusAr, TripStatus } from '../../../constants/enums';
+import { TruckTypeAr, TripStageAr, TripStatusAr, TripStatus, PaymentMethodAr, CommissionStatusAr } from '../../../constants/enums';
 import { Loader } from '../../../components/common/Loader';
 
 const Field = ({ label, children }) => (
@@ -144,6 +144,16 @@ export const ShipmentDetails = () => {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
                 <Field label="حالة الرحلة">{TripStatusAr[trip.status] || trip.status}</Field>
                 <Field label="المرحلة">{trip.status === TripStatus.CANCELLED ? `توقفت عند: ${TripStageAr[trip.stage]}` : TripStageAr[trip.stage]}</Field>
+                <Field label="طريقة الدفع">{PaymentMethodAr[trip.paymentMethod ?? 'WALLET']}</Field>
+                {trip.paymentMethod === 'CASH' && (
+                  <>
+                    <Field label="عمولة المنصة">{trip.commissionAmount != null ? `${trip.commissionAmount.toLocaleString('en-US')} ر.س` : '—'}</Field>
+                    <Field label="حالة العمولة">{CommissionStatusAr[trip.commissionStatus] || trip.commissionStatus || '—'}</Field>
+                    {trip.commissionStatus === 'DUE' && trip.commissionDueBy && <Field label="آخر موعد للدفع">{trip.commissionDueBy.toLocaleString('ar-SA')}</Field>}
+                    {trip.commissionPaidAt && <Field label="تاريخ دفع العمولة">{trip.commissionPaidAt.toLocaleString('ar-SA')}</Field>}
+                    {trip.commissionRefundedAt && <Field label="تاريخ الاسترجاع">{trip.commissionRefundedAt.toLocaleString('ar-SA')}{trip.commissionRefundNote ? ` — ${trip.commissionRefundNote}` : ''}</Field>}
+                  </>
+                )}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {trip.stageHistory.map((h, i) => (

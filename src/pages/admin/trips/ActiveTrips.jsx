@@ -4,7 +4,7 @@ import { Card } from '../../../components/common/Card';
 import { Button } from '../../../components/common/Button';
 import { Input } from '../../../components/common/Input';
 import { getTrips, adminCancelTrip, toArabicError } from '../../../services/firebaseAdmin';
-import { TripStageAr, TripStatus, TripStatusAr, ChargeTo } from '../../../constants/enums';
+import { TripStageAr, TripStatus, TripStatusAr, ChargeTo, PaymentMethodAr, CommissionStatusAr } from '../../../constants/enums';
 import { SkeletonRows } from '../../../components/common/Loader';
 
 const CHARGE_OPTIONS = [
@@ -127,7 +127,7 @@ export const ActiveTrips = () => {
         </div>
 
         {loading ? (
-          <SkeletonRows rows={8} columns={6} label="جاري تحميل الرحلات" />
+          <SkeletonRows rows={8} columns={7} label="جاري تحميل الرحلات" />
         ) : error ? (
           <div style={{ padding: 24, textAlign: 'center', color: 'var(--color-error)' }}>{error}</div>
         ) : visible.length === 0 ? (
@@ -144,6 +144,7 @@ export const ActiveTrips = () => {
                   <th style={{ padding: '12px 16px' }}>الشاحن</th>
                   <th style={{ padding: '12px 16px' }}>الناقل</th>
                   <th style={{ padding: '12px 16px' }}>السعر</th>
+                  <th style={{ padding: '12px 16px' }}>الدفع / العمولة</th>
                   <th style={{ padding: '12px 16px' }}>الحالة / المرحلة</th>
                   <th style={{ padding: '12px 16px' }}>آخر تحديث</th>
                   <th style={{ padding: '12px 16px' }}>الإجراءات الإدارية</th>
@@ -167,6 +168,15 @@ export const ActiveTrips = () => {
                       <td style={{ padding: '16px' }}>{trip.shipperName}</td>
                       <td style={{ padding: '16px' }}>{trip.carrierName}</td>
                       <td style={{ padding: '16px' }}>{trip.agreedPrice} ر.س</td>
+                      <td style={{ padding: '16px', fontSize: 13 }}>
+                        <div style={{ fontWeight: 600 }}>{PaymentMethodAr[trip.paymentMethod ?? 'WALLET']}</div>
+                        {trip.paymentMethod === 'CASH' && (
+                          <div style={{ color: 'var(--color-text-muted)', marginTop: 4 }}>
+                            {trip.commissionAmount != null && `${trip.commissionAmount.toLocaleString('en-US')} ر.س — `}
+                            {CommissionStatusAr[trip.commissionStatus] || trip.commissionStatus || '—'}
+                          </div>
+                        )}
+                      </td>
                       <td style={{ padding: '16px' }}>
                         <span style={{ padding: '4px 8px', borderRadius: 4, backgroundColor: colors.bg, color: colors.fg, fontWeight: 600, fontSize: 13 }}>
                           {TripStatusAr[trip.status]}

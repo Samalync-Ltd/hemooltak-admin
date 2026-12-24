@@ -9,6 +9,7 @@ import { ShipmentsList } from './pages/admin/shipments/ShipmentsList';
 import { ShipmentDetails } from './pages/admin/shipments/ShipmentDetails';
 import { ActiveTrips } from './pages/admin/trips/ActiveTrips';
 import { CommissionsDashboard } from './pages/admin/commissions/CommissionsDashboard';
+import { Refunds } from './pages/admin/refunds/Refunds';
 import { CarrierAccountability } from './pages/admin/carriers/CarrierAccountability';
 import { TruckTypes } from './pages/admin/master-data/TruckTypes';
 import { CargoTypes } from './pages/admin/master-data/CargoTypes';
@@ -30,6 +31,7 @@ function App() {
             <Route path="shipments/:shipmentId" element={<ShipmentDetails />} />
             <Route path="trips" element={<ActiveTrips />} />
             <Route path="commissions" element={<CommissionsDashboard />} />
+            <Route path="refunds" element={<Refunds />} />
             <Route path="carriers/accountability" element={<CarrierAccountability />} />
             <Route path="master-data/truck-types" element={<TruckTypes />} />
             <Route path="master-data/cargo-types" element={<CargoTypes />} />

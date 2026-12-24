@@ -204,3 +204,23 @@ export const ErrorReason = {
     TRUCK_CAPACITY_TOO_LOW: 'TRUCK_CAPACITY_TOO_LOW'
 };
 
+
+// Cash trips (INTEGRATION.md §20). Trips agreed before cash have no paymentMethod.
+export const PaymentMethodAr = {
+    CASH: 'كاش',
+    WALLET: 'محفظة',
+};
+
+export const CommissionStatusAr = {
+    DUE: 'بانتظار الدفع',
+    PAID: 'مدفوعة',
+    WAIVED: 'معفاة',
+    REFUND_DUE: 'مستحقة الاسترجاع',
+    REFUNDED: 'مُسترجعة',
+};
+
+export const PaymentPurposeAr = {
+    WALLET_TOPUP: 'شحن المحفظة',
+    TRIP_COMMISSION: 'عمولة رحلة',
+    DEBT_PAYMENT: 'سداد مستحقات',
+};

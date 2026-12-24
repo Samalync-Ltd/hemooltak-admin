@@ -29,6 +29,10 @@ const REASON_MESSAGES = {
     CARRIER_SUSPENDED: () => 'حساب الناقل موقوف مؤقتاً بسبب تكرار الإلغاء.',
     CARRIER_BUSY: () => 'الناقل لديه رحلة نشطة.',
     CARRIER_IN_DEBT: ({ debt }) => (debt != null ? `على الناقل مبلغ مستحق للمنصة (${money(debt)} ر.س).` : 'على الناقل مبلغ مستحق للمنصة.'),
+    SHIPPER_IN_DEBT: () => 'على الشاحن مبلغ مستحق للمنصة.',
+    // Cash trips and refunds (INTEGRATION.md §20.5)
+    COMMISSION_NOT_DUE: () => 'لا توجد عمولة مستحقة الاسترجاع على هذه الرحلة. حدّث الصفحة.',
+    PAYMENT_REFUND_NOT_DUE: () => 'لا يوجد مبلغ مستحق الاسترداد لهذه العملية. حدّث الصفحة.',
     PHONE_UNCHANGED: () => 'هذا هو رقم الجوال الحالي.',
     SHIPMENT_NOT_OPEN: () => 'هذه الشحنة لم تعد متاحة.',
     SITE_DETAILS_LOCKED: () => 'لا يمكن تعديل تفاصيل الموقع بعد إسناد الشحنة.',
@@ -386,6 +390,8 @@ export const adminAddBalance = async (uid, amount, note) =>
     (await call('adminAddBalance')({ uid, amount, note })).data;
 
 // --- Commission report ---------------------------------------------------
+// COMMISSION_DEDUCTION (wallet trips, and a shipper cancelling a confirmed
+// cash trip) and COMMISSION_PAYMENT (commission paid online, §20.4).
 // There is no dedicated "commission report" collection or function in
 // INTEGRATION.md — COMMISSION_DEDUCTION entries live on each user's own
 // wallets/{uid}/transactions (§9), which is the only indexed, rule-allowed
@@ -400,17 +406,25 @@ export const getCommissionReport = async () => {
     await Promise.all(usersSnap.docs.map(async (userDoc) => {
         const txQ = query(
             collection(db, 'wallets', userDoc.id, 'transactions'),
-            where('type', '==', 'COMMISSION_DEDUCTION'),
+            where('type', 'in', ['COMMISSION_DEDUCTION', 'COMMISSION_PAYMENT']),
         );
         const txSnap = await getDocs(txQ);
         txSnap.docs.forEach((txDoc) => {
             const data = txDoc.data();
+            const online = data.type === 'COMMISSION_PAYMENT';
             rows.push({
                 id: txDoc.id,
+                type: data.type,
                 userId: userDoc.id,
                 userName: userDoc.data().name,
+                userRole: userDoc.data().role,
                 shipmentId: data.shipmentId || null,
-                amount: data.withheld ?? Math.abs(data.amount ?? 0),
+                tripId: data.tripId || null,
+                // What the platform actually received: paid online (§20.4), or
+                // taken from the wallet on a trip agreed before cash.
+                amount: online ? (data.commissionPaid ?? 0) : (data.withheld ?? Math.abs(data.amount ?? 0)),
+                // Not received yet: recorded as the user's dues (§20.5).
+                addedToDebt: data.addedToDebt ?? 0,
                 date: data.createdAt?.toDate?.() ?? null,
             });
         });
@@ -532,12 +546,24 @@ export const getShipmentDetails = async (shipmentId) => {
             stage: trip.stage,
             status: trip.status,
             agreedPrice: trip.agreedPrice,
+            ...cashFields(trip),
             stageHistory: (trip.stageHistory || []).map((h) => ({ stage: h.stage, timestamp: toDate(h.timestamp) })),
             proofOfLoadUrl: trip.proofOfLoad?.url || null,
             proofOfDeliveryUrl: trip.proofOfDelivery?.url || null,
         },
     };
 };
+
+/** CASH-trip fields (INTEGRATION.md §20.2). paymentMethod is null on a trip agreed before cash. */
+const cashFields = (t) => ({
+    paymentMethod: t.paymentMethod ?? null,
+    commissionStatus: t.commissionStatus ?? null,
+    commissionAmount: t.commissionAmount ?? null,
+    commissionDueBy: toDate(t.commissionDueBy),
+    commissionPaidAt: toDate(t.commissionPaidAt),
+    commissionRefundedAt: toDate(t.commissionRefundedAt),
+    commissionRefundNote: t.commissionRefundNote ?? null,
+});
 
 // --- Trips (trips/{id}) --------------------------------------------------
 /** All trips, newest first — ACTIVE ones are what the admin acts on; finished ones stay visible for context. */
@@ -560,6 +586,7 @@ export const getTrips = async () => {
             stage: t.stage,
             status: t.status, // read before stage — a CANCELLED trip keeps the stage it died at (INTEGRATION.md §8)
             agreedPrice: t.agreedPrice,
+            ...cashFields(t),
             updatedAt: toDate(t.cancelledAt) || toDate(t.completedAt) || toDate(last?.timestamp) || toDate(t.createdAt),
         };
     });
@@ -685,3 +712,51 @@ export const saveTruckTypes = async (types) => {
     }]));
     await setDoc(doc(db, 'config', 'truckTypes'), { items, updatedAt: serverTimestamp() });
 };
+
+// --- Refunds (INTEGRATION.md §20.5) --------------------------------------
+// Two kinds of money owed back. The admin refunds it by hand in the
+// MyFatoorah dashboard, then records it here.
+
+/** Cash trips whose commission must go back to the carrier (the shipper cancelled after it was paid). */
+export const getCommissionRefunds = async () => {
+    const snap = await getDocs(query(collection(db, 'trips'), where('commissionStatus', '==', 'REFUND_DUE')));
+    const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const names = await resolveNames(rows.map((r) => r.carrierId));
+    return rows.map((t) => ({
+        id: t.id,
+        shipmentId: t.shipmentId,
+        carrierId: t.carrierId,
+        carrierName: names[t.carrierId] || t.carrierId,
+        amount: t.commissionAmount ?? 0,
+        paidAt: toDate(t.commissionPaidAt),
+        cancelledAt: toDate(t.cancelledAt),
+    })).sort((a, b) => (b.cancelledAt?.getTime() ?? 0) - (a.cancelledAt?.getTime() ?? 0));
+};
+
+/**
+ * Payments that were paid but could not be applied. Queried by refundDue
+ * only: older payments have no refundedAt field, so `refundedAt == null`
+ * would miss them. The ones already refunded are filtered out here.
+ */
+export const getPaymentRefunds = async () => {
+    const snap = await getDocs(query(collection(db, 'payments'), where('refundDue', '==', true)));
+    const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => !p.refundedAt);
+    const names = await resolveNames(rows.map((r) => r.uid));
+    return rows.map((p) => ({
+        id: p.id,
+        uid: p.uid,
+        userName: names[p.uid] || p.uid,
+        purpose: p.purpose,
+        tripId: p.tripId || null,
+        amount: p.amount ?? 0,
+        paidAt: toDate(p.paidAt) || toDate(p.createdAt),
+    })).sort((a, b) => (b.paidAt?.getTime() ?? 0) - (a.paidAt?.getTime() ?? 0));
+};
+
+/** Resolves { tripId, commissionStatus: 'REFUNDED' }. note is optional. */
+export const adminMarkCommissionRefunded = async (tripId, note) =>
+    (await call('adminMarkCommissionRefunded')({ tripId, ...(note ? { note } : {}) })).data;
+
+/** Resolves { paymentId, refunded: true }. note is required. */
+export const adminMarkPaymentRefunded = async (paymentId, note) =>
+    (await call('adminMarkPaymentRefunded')({ paymentId, note })).data;
