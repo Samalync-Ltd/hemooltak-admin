@@ -123,6 +123,32 @@ export const AccountDetails = () => {
   if (error) return <div style={{ padding: 24, color: 'var(--color-error)' }}>{error}</div>;
   if (!account) return null;
 
+  // A deleted account (INTEGRATION.md §21): nothing personal is left and nothing can be done to it.
+  if (account.deleted) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <Button variant="outline" onClick={() => navigate('/admin/accounts')}>عودة</Button>
+          <h2 style={{ margin: 0 }}>تفاصيل الحساب: {account.id}</h2>
+          <StatusBadge status="REJECTED" label={account.deletionDone ? 'محذوف' : 'جاري الحذف'} />
+        </div>
+        <Card>
+          <h3 style={{ marginBottom: 16 }}>مستخدم محذوف</h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+            <div><div className="text-helper">نوع الحساب</div><strong>{account.type === 'SHIPPER' ? 'شاحن' : 'ناقل'}</strong></div>
+            <div><div className="text-helper">تاريخ التسجيل</div><strong>{account.submissionDate ? account.submissionDate.toLocaleDateString('ar-SA') : '—'}</strong></div>
+            <div><div className="text-helper">تاريخ الحذف</div><strong>{account.deletedAt ? account.deletedAt.toLocaleString('ar-SA') : '—'}</strong></div>
+            <div><div className="text-helper">الرحلات المكتملة</div><strong>{account.completedTrips}</strong></div>
+            {account.rating != null && <div><div className="text-helper">التقييم</div><strong>{account.rating}</strong></div>}
+          </div>
+          <p className="text-helper" style={{ marginTop: 16, marginBottom: 0 }}>
+            حذف المستخدم حسابه بنفسه. حُذفت بياناته الشخصية ومستنداته، وبقيت سجلات رحلاته ومدفوعاته بدونها. لا توجد إجراءات على هذا الحساب.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
   // Account-level papers only. Older web registrations also filed the truck's
   // operatingCard/registration here; those belong to (and are reviewed in)
   // the truck section below, so they're left out of this list.

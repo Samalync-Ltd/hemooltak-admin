@@ -156,14 +156,27 @@ export const adminLogout = async () => {
 // Field names on the wire (name, role, accountStatus, createdAt) come
 // straight from INTEGRATION.md §2; `fullName`/`type`/`status`/`submissionDate`
 // below are this dashboard's own display names, mapped once here.
+/**
+ * A deleted account (INTEGRATION.md §21) keeps only its role, type, dates and
+ * rating, with the name «مستخدم محذوف» and `deleted: true`. One still being
+ * deleted has `deletion.status: IN_PROGRESS` and no `deleted` yet.
+ */
+const deletionFields = (data) => ({
+    deleted: data.deleted === true || !!data.deletion?.status,
+    deletionDone: data.deleted === true && data.deletion?.status !== 'IN_PROGRESS',
+    deletedAt: data.deletion?.finishedAt?.toDate?.() ?? data.deletion?.startedAt?.toDate?.() ?? null,
+    rating: data.rating ?? null,
+    completedTrips: data.completedTrips ?? 0,
+});
+
 const toAccountSummary = (docSnap) => {
     const data = docSnap.data();
     return {
         id: docSnap.id,
-        fullName: data.name,
+        fullName: data.name || '—',
         companyName: data.companyName || null,
-        phone: data.phone,
-        email: data.email,
+        phone: data.phone || '',
+        email: data.email || '',
         type: data.role, // SHIPPER | CARRIER
         accountType: data.accountType || null, // INDIVIDUAL | COMPANY — decides which documents are required
         status: data.accountStatus,
@@ -172,6 +185,7 @@ const toAccountSummary = (docSnap) => {
         rejectReason: data.rejectReason || null,
         // When an admin last decided on the account (approveAccount/rejectAccount set it).
         reviewedAt: data.reviewedAt?.toDate?.() ?? null,
+        ...deletionFields(data),
     };
 };
 
@@ -436,7 +450,8 @@ export const getCommissionReport = async () => {
 // --- Dashboard overview --------------------------------------------------
 export const getDashboardMetrics = async () => {
     const usersSnap = await getDocs(query(collection(db, 'users'), where('role', 'in', ['SHIPPER', 'CARRIER'])));
-    const accounts = usersSnap.docs.map((d) => d.data());
+    // Deleted accounts (§21) are not users any more.
+    const accounts = usersSnap.docs.map((d) => d.data()).filter((a) => a.deleted !== true && !a.deletion?.status);
     const shippers = accounts.filter((a) => a.role === 'SHIPPER').length;
     const carriers = accounts.filter((a) => a.role === 'CARRIER').length;
     const pendingAccounts = accounts.filter((a) => a.accountStatus === 'UNDER_REVIEW').length;
@@ -614,8 +629,9 @@ export const getCarriersAccountability = async () => {
             outstandingDebt: c.outstandingDebt ?? 0,
             isBusy: !!c.isBusy,
             completedTrips: c.completedTrips ?? 0,
+            deleted: c.deleted === true || !!c.deletion?.status,
         };
-    });
+    }).filter((c) => !c.deleted); // nothing left to act on (§21)
     return { carriers, warningThreshold: config.warningThreshold };
 };
 
