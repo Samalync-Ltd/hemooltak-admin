@@ -32,7 +32,8 @@ export const AccountsList = () => {
 
   const filteredAccounts = accounts.filter(acc => {
     // Tab filter
-    if (activeTab === 'UNDER_REVIEW' && acc.status !== 'UNDER_REVIEW') return false;
+    if (activeTab === 'UNDER_REVIEW' && (acc.status !== 'UNDER_REVIEW' || acc.deleted)) return false;
+    if (activeTab === 'DELETED' && !acc.deleted) return false;
     if (activeTab === 'SHIPPERS' && acc.type !== 'SHIPPER') return false;
     if (activeTab === 'CARRIERS' && acc.type !== 'CARRIER') return false;
 
@@ -85,6 +86,12 @@ export const AccountsList = () => {
             >
               الناقلين
             </Button>
+            <Button
+              variant={activeTab === 'DELETED' ? 'primary' : 'outline'}
+              onClick={() => setActiveTab('DELETED')}
+            >
+              المحذوفة
+            </Button>
           </div>
         </div>
 
@@ -118,9 +125,14 @@ export const AccountsList = () => {
                     </td>
                     <td style={{ padding: '16px', direction: 'ltr', textAlign: 'right' }}>{acc.phone}</td>
                     <td style={{ padding: '16px' }}>{acc.type === 'SHIPPER' ? 'شاحن' : 'ناقل'}</td>
-                    <td style={{ padding: '16px' }}>{new Date(acc.submissionDate).toLocaleDateString('ar-SA')}</td>
+                    <td style={{ padding: '16px' }}>{acc.submissionDate ? acc.submissionDate.toLocaleDateString('ar-SA') : '—'}</td>
                     <td style={{ padding: '16px' }}>
-                      <StatusBadge status={acc.status} />
+                      {acc.deleted ? (
+                        <>
+                          <StatusBadge status="REJECTED" label={acc.deletionDone ? 'محذوف' : 'جاري الحذف'} />
+                          {acc.deletedAt && <div className="text-helper" style={{ marginTop: 4 }}>{acc.deletedAt.toLocaleDateString('ar-SA')}</div>}
+                        </>
+                      ) : <StatusBadge status={acc.status} />}
                     </td>
                     <td style={{ padding: '16px' }}>
                       <Button variant="outline" onClick={() => navigate(`/admin/accounts/${acc.id}`)}>
