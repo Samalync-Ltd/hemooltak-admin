@@ -13,6 +13,21 @@ const CHARGE_OPTIONS = [
   { value: ChargeTo.NONE, label: 'لا أحد — ظرف قاهر (تحرير المبلغ المحجوز)' },
 ];
 
+// On a CASH trip nothing is held in a wallet, so the wallet wording doesn't apply.
+const CASH_OPTION_LABELS = {
+  [ChargeTo.CARRIER]: 'الناقل (+ إنذار)',
+  [ChargeTo.SHIPPER]: 'الشاحن',
+  [ChargeTo.NONE]: 'لا أحد — ظرف قاهر',
+};
+
+// What each choice means on a CASH trip whose commission is PAID (INTEGRATION.md §20.5).
+const CASH_PAID_NOTES = {
+  [ChargeTo.CARRIER]: 'لا تُسترجع العمولة للناقل',
+  [ChargeTo.SHIPPER]: 'تُسترجع العمولة للناقل، وتُسجَّل ديناً على صاحب الشحنة',
+  [ChargeTo.NONE]: 'تُسترجع العمولة للناقل، ولا تُسجَّل على أحد',
+};
+const CASH_DUE_NOTE = 'لم تُدفع العمولة بعد، لن يُحمَّل أحد';
+
 const FILTERS = [
   { value: TripStatus.ACTIVE, label: 'الجارية' },
   { value: 'ALL', label: 'الكل' },
@@ -102,10 +117,18 @@ export const ActiveTrips = () => {
             <Input label="سبب الإلغاء" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: حادث على الطريق" />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <label style={{ fontSize: 14, fontWeight: 600 }}>على من تُحتسب العمولة؟</label>
+              {cancelTarget.paymentMethod === 'CASH' && cancelTarget.commissionStatus === 'DUE' && (
+                <div className="text-helper" style={{ fontWeight: 600 }}>{CASH_DUE_NOTE}</div>
+              )}
               {CHARGE_OPTIONS.map(opt => (
-                <label key={opt.value} style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}>
-                  <input type="radio" name="chargeTo" value={opt.value} checked={chargeTo === opt.value} onChange={() => setChargeTo(opt.value)} />
-                  {opt.label}
+                <label key={opt.value} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
+                  <input type="radio" name="chargeTo" value={opt.value} checked={chargeTo === opt.value} onChange={() => setChargeTo(opt.value)} style={{ marginTop: 4 }} />
+                  <span>
+                    {cancelTarget.paymentMethod === 'CASH' ? CASH_OPTION_LABELS[opt.value] : opt.label}
+                    {cancelTarget.paymentMethod === 'CASH' && cancelTarget.commissionStatus === 'PAID' && (
+                      <span className="text-helper" style={{ display: 'block', marginTop: 2 }}>{CASH_PAID_NOTES[opt.value]}</span>
+                    )}
+                  </span>
                 </label>
               ))}
             </div>
