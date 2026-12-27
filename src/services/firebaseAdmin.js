@@ -185,6 +185,9 @@ const toAccountSummary = (docSnap) => {
         rejectReason: data.rejectReason || null,
         // When an admin last decided on the account (approveAccount/rejectAccount set it).
         reviewedAt: data.reviewedAt?.toDate?.() ?? null,
+        // Marked for deletion at launch (INTEGRATION.md §22). Only adminSetTestAccount writes it.
+        isTestAccount: data.isTestAccount === true,
+        testAccountSetAt: data.testAccountSetAt?.toDate?.() ?? null,
         ...deletionFields(data),
     };
 };
@@ -774,5 +777,9 @@ export const adminMarkCommissionRefunded = async (tripId, note) =>
     (await call('adminMarkCommissionRefunded')({ tripId, ...(note ? { note } : {}) })).data;
 
 /** Resolves { paymentId, refunded: true }. note is required. */
+/** Marks (true) or unmarks (false) a test account — INTEGRATION.md §22.1. */
+export const adminSetTestAccount = async (uid, isTestAccount) =>
+    (await call('adminSetTestAccount')({ uid, isTestAccount })).data;
+
 export const adminMarkPaymentRefunded = async (paymentId, note) =>
     (await call('adminMarkPaymentRefunded')({ paymentId, note })).data;

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '../../../components/common/Card';
 import { Input } from '../../../components/common/Input';
 import { Button } from '../../../components/common/Button';
+import { TestAccountBadge } from './TestAccountBadge';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { getAccounts } from '../../../services/firebaseAdmin';
 import { SkeletonRows } from '../../../components/common/Loader';
@@ -34,6 +35,7 @@ export const AccountsList = () => {
     // Tab filter
     if (activeTab === 'UNDER_REVIEW' && (acc.status !== 'UNDER_REVIEW' || acc.deleted)) return false;
     if (activeTab === 'DELETED' && !acc.deleted) return false;
+    if (activeTab === 'TEST' && !acc.isTestAccount) return false;
     if (activeTab === 'SHIPPERS' && acc.type !== 'SHIPPER') return false;
     if (activeTab === 'CARRIERS' && acc.type !== 'CARRIER') return false;
 
@@ -92,6 +94,12 @@ export const AccountsList = () => {
             >
               المحذوفة
             </Button>
+            <Button
+              variant={activeTab === 'TEST' ? 'primary' : 'outline'}
+              onClick={() => setActiveTab('TEST')}
+            >
+              التجريبية
+            </Button>
           </div>
         </div>
 
@@ -121,6 +129,7 @@ export const AccountsList = () => {
                     <td style={{ padding: '16px' }}>{acc.id}</td>
                     <td style={{ padding: '16px' }}>
                       <strong>{acc.fullName}</strong>
+                      {acc.isTestAccount && <TestAccountBadge />}
                       {acc.companyName && <div className="text-helper">{acc.companyName}</div>}
                     </td>
                     <td style={{ padding: '16px', direction: 'ltr', textAlign: 'right' }}>{acc.phone}</td>

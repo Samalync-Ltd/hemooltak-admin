@@ -7,9 +7,10 @@ import {
   getAccountById, approveAccount, rejectAccount,
   approveDocument, rejectDocument,
   approveTruckDocument, rejectTruckDocument,
-  toArabicError,
+  toArabicError, adminSetTestAccount,
 } from '../../../services/firebaseAdmin';
 import { TestBalanceCard } from './TestBalanceCard';
+import { TestAccountBadge, TestAccountCard } from './TestAccountBadge';
 import { AccountStatus, AccountDocumentType, DocumentStatus, AccountDocumentTypeAr, TruckTypeAr, RequiredDocuments } from '../../../constants/enums';
 import { Loader } from '../../../components/common/Loader';
 
@@ -200,6 +201,7 @@ export const AccountDetails = () => {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <StatusBadge status={account.status} />
+          {account.isTestAccount && <TestAccountBadge />}
           {account.isSuspended && <StatusBadge status="REJECTED" label="موقوف (isSuspended)" />}
         </div>
       </div>
@@ -214,6 +216,8 @@ export const AccountDetails = () => {
           <button type="button" onClick={() => setActionError('')} aria-label="إغلاق" style={{ color: 'inherit', fontWeight: 700 }}>×</button>
         </div>
       )}
+
+      <TestAccountCard account={account} busy={busy} onChange={(value) => runAction(() => adminSetTestAccount(account.id, value))} />
 
       <div className="responsive-two-col">
         {/* Personal & Company Info */}
