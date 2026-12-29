@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import AdminLayout from './components/layout/AdminLayout';
 import { AdminProtectedRoute } from './components/layout/AdminProtectedRoute';
 import { AdminLogin } from './pages/admin/auth/AdminLogin';
+import { AdminMfaEnrollment } from './pages/admin/auth/AdminMfaEnrollment';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { AccountsList } from './pages/admin/accounts/AccountsList';
 import { AccountDetails } from './pages/admin/accounts/AccountDetails';
@@ -21,6 +22,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/admin/login" element={<AdminLogin />} />
+        <Route path="/admin/mfa-enroll" element={<AdminMfaEnrollment />} />
         <Route path="/admin" element={<AdminProtectedRoute />}>
           <Route element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />

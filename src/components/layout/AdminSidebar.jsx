@@ -10,7 +10,8 @@ import {
   ShieldAlert, 
   Database,
   Bell,
-  Globe
+  Globe,
+  ShieldCheck
 } from 'lucide-react';
 import styles from './Layout.module.css';
 
@@ -27,6 +28,7 @@ export const AdminSidebar = () => {
     { label: 'أنواع البضائع', path: '/admin/master-data/cargo-types', icon: <Database size={20}/> },
     { label: 'الإشعارات العامة', path: '/admin/notifications', icon: <Bell size={20}/> },
     { label: 'محتوى المنصة', path: '/admin/content', icon: <Globe size={20}/> },
+    { label: 'المصادقة الثنائية', path: '/admin/mfa-enroll', icon: <ShieldCheck size={20}/> },
   ];
 
   return (

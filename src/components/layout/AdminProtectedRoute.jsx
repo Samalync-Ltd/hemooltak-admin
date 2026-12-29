@@ -19,6 +19,9 @@ export const AdminProtectedRoute = () => {
   if (!session) {
     return <Navigate to="/admin/login" replace />;
   }
+  if (session.mfaRequired && !session.hasTotpFactor) {
+    return <Navigate to="/admin/mfa-enroll" replace />;
+  }
 
   return <Outlet />;
 };

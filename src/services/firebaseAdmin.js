@@ -3,6 +3,9 @@ import {
     signInWithEmailAndPassword,
     signOut,
     onAuthStateChanged,
+    getMultiFactorResolver,
+    multiFactor,
+    TotpMultiFactorGenerator,
 } from 'firebase/auth';
 import {
     doc, getDoc, getDocs, setDoc, collection, query, where, orderBy, serverTimestamp, onSnapshot,
@@ -64,6 +67,7 @@ const REASON_MESSAGES = {
     // Platform setup
     PLATFORM_NOT_CONFIGURED: () => 'حدث خطأ في المنصة — نسبة العمولة غير مضبوطة في صفحة العمولات.',
     PHONE_LOGIN_UNAVAILABLE: () => 'حدث خطأ في المنصة، حاول لاحقاً',
+    ADMIN_MFA_REQUIRED: () => 'أكمل إعداد تطبيق المصادقة الثنائية ثم سجّل الدخول برمز التحقق.',
     TEXT_TOO_LONG: ({ max }) => `النص طويل جداً. الحد الأقصى ${max} حرفاً.`,
 };
 
@@ -103,6 +107,11 @@ export const toArabicError = (err) => {
             return 'محاولات كثيرة فاشلة — انتظر قليلاً ثم حاول مرة أخرى';
         case 'auth/network-request-failed':
             return 'تعذّر الاتصال بالخادم. تحقق من الاتصال بالإنترنت وحاول مرة أخرى.';
+        case 'auth/invalid-verification-code':
+            return 'رمز المصادقة غير صحيح أو انتهت صلاحيته.';
+        case 'auth/operation-not-allowed':
+        case 'auth/unsupported-first-factor':
+            return 'المصادقة الثنائية بتطبيق TOTP غير مفعّلة في إعدادات Firebase لهذا المشروع.';
         case 'permission-denied':
         case 'unauthenticated':
             return 'ليست لديك صلاحية لتنفيذ هذا الإجراء. سجّل الدخول بحساب مدير ثم حاول مرة أخرى.';
@@ -134,7 +143,16 @@ const loadAdminSession = async (user) => {
         return null;
     }
     const data = snap.data();
-    return { id: user.uid, name: data.name, email: data.email };
+    const hasTotpFactor = multiFactor(user).enrolledFactors.some(
+        (factor) => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID
+    );
+    return {
+        id: user.uid,
+        name: data.name,
+        email: data.email,
+        mfaRequired: data.mfaRequired === true,
+        hasTotpFactor,
+    };
 };
 
 /** Subscribes to the current admin session; fires once immediately with the current state, then on every change. Returns the unsubscribe function. */
@@ -148,6 +166,45 @@ export const adminLogin = async (email, password) => {
     const session = await loadAdminSession(credential.user);
     if (!session) throw new Error('هذا الحساب لا يملك صلاحية الدخول إلى لوحة الإدارة');
     return session;
+};
+
+export const getAdminMfaResolver = (error) =>
+    error?.code === 'auth/multi-factor-auth-required' ? getMultiFactorResolver(auth, error) : null;
+
+export const completeAdminMfaSignIn = async (resolver, verificationCode) => {
+    const hint = resolver.hints.find(
+        (factor) => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID
+    );
+    if (!hint) throw new Error('لا يوجد عامل مصادقة بتطبيق موثّق لهذا الحساب.');
+    if (!/^\d{6}$/.test(verificationCode)) throw new Error('أدخل رمزاً صحيحاً من 6 أرقام.');
+    const credential = await resolver.resolveSignIn(
+        TotpMultiFactorGenerator.assertionForSignIn(hint.uid, verificationCode)
+    );
+    const session = await loadAdminSession(credential.user);
+    if (!session) throw new Error('هذا الحساب لا يملك صلاحية الدخول إلى لوحة الإدارة.');
+    return session;
+};
+
+export const generateAdminTotpSecret = async () => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('سجّل الدخول قبل إعداد المصادقة الثنائية.');
+    const secret = await TotpMultiFactorGenerator.generateSecret(await multiFactor(user).getSession());
+    return {
+        secret,
+        secretKey: secret.secretKey,
+        qrCodeUrl: secret.generateQrCodeUrl(user.email || user.uid, 'Hemooltak Admin'),
+    };
+};
+
+export const enrollAdminTotp = async (secret, verificationCode) => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('انتهت الجلسة. سجّل الدخول مرة أخرى.');
+    if (!/^\d{6}$/.test(verificationCode)) throw new Error('أدخل رمزاً صحيحاً من 6 أرقام.');
+    await multiFactor(user).enroll(
+        TotpMultiFactorGenerator.assertionForEnrollment(secret, verificationCode),
+        'Hemooltak Admin'
+    );
+    await signOut(auth);
 };
 
 export const adminLogout = async () => {
