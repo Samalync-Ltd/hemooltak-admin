@@ -17,7 +17,12 @@ import { Loader } from '../../../components/common/Loader';
 /** null = cancelled, '' = confirmed but left blank, otherwise the trimmed reason. */
 const promptReason = (label) => {
   const reason = window.prompt(`سبب رفض ${label}:`);
-  return reason === null ? null : reason.trim();
+  if (reason === null) return null;
+  if (reason.trim().length > 300) {
+    alert('سبب الرفض يجب ألا يتجاوز 300 حرف.');
+    return null;
+  }
+  return reason.trim();
 };
 
 /**

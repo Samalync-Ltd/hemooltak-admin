@@ -78,6 +78,7 @@ export const GeneralNotifications = () => {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="أدخل عنواناً واضحاً ومختصراً..."
+            maxLength={100}
           />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -86,6 +87,7 @@ export const GeneralNotifications = () => {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="اكتب رسالتك هنا..."
+              maxLength={500}
               style={{
                 padding: '10px 12px',
                 borderRadius: 8,

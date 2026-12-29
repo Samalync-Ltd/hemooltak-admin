@@ -88,6 +88,7 @@ export const Refunds = () => {
               placeholder="مثال: رقم مرجع الاسترجاع 12345"
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              maxLength={500}
             />
           </div>
           <Button type="submit" isLoading={submitting}>{submitting ? 'جاري التسجيل' : 'تأكيد'}</Button>

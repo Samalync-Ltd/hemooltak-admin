@@ -83,8 +83,8 @@ export const CommissionsDashboard = () => {
   const handleUpdateRate = async (e) => {
     e.preventDefault();
     const newRate = parseFloat(tempRate);
-    if (isNaN(newRate) || newRate < 0 || newRate > 100) {
-      alert('الرجاء إدخال نسبة صحيحة بين 0 و 100');
+    if (!Number.isFinite(newRate) || newRate < 1 || newRate > 100) {
+      alert('الرجاء إدخال نسبة صحيحة بين 1 و100');
       return;
     }
 
@@ -114,6 +114,7 @@ export const CommissionsDashboard = () => {
       reason = window.prompt('سبب رفض طلب السحب:');
       if (reason === null) return;
       if (!reason.trim()) { alert('سبب الرفض مطلوب'); return; }
+      if (reason.trim().length > 300) { alert('سبب الرفض يجب ألا يتجاوز 300 حرف.'); return; }
     }
 
     setBusy(true);
@@ -157,6 +158,7 @@ export const CommissionsDashboard = () => {
           <h3 style={{ marginBottom: 16 }}>إعدادات نسبة العمولة</h3>
           <p className="text-helper" style={{ marginBottom: 24 }}>
             النسبة الجديدة تُطبّق على الرحلات التي يُتفق عليها بعد التغيير.
+            {' '}الحد الأدنى المسموح به 1%.
             {rate == null && ' — لم تُضبط نسبة بعد: لا يمكن قبول أي عرض حتى تُحفظ نسبة هنا.'}
           </p>
           <form onSubmit={handleUpdateRate} style={{ display: 'flex', gap: 16, alignItems: 'flex-end' }}>
@@ -166,9 +168,12 @@ export const CommissionsDashboard = () => {
                 numeric="decimal"
                 value={tempRate}
                 onChange={(e) => setTempRate(e.target.value)}
+                min={1}
+                max={100}
+                maxLength={6}
               />
             </div>
-            <Button type="submit" variant="primary" disabled={busy || parseFloat(tempRate) === rate}>حفظ</Button>
+            <Button type="submit" variant="primary" disabled={busy || !Number.isFinite(Number(tempRate)) || Number(tempRate) < 1 || Number(tempRate) > 100 || parseFloat(tempRate) === rate}>حفظ</Button>
           </form>
           <div style={{ marginTop: 16, padding: 12, backgroundColor: 'rgba(59, 130, 246, 0.1)', borderRadius: 8, color: 'var(--color-primary)' }}>
             <strong>النسبة الحالية:</strong> {rate != null ? `${rate}%` : 'غير محددة'}

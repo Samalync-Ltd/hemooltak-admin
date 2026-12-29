@@ -114,7 +114,7 @@ export const ActiveTrips = () => {
             {cancelTarget.route} — {cancelTarget.carrierName} — المرحلة: {TripStageAr[cancelTarget.stage]}
           </p>
           <form onSubmit={handleAdminCancel} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <Input label="سبب الإلغاء" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: حادث على الطريق" />
+            <Input label="سبب الإلغاء" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثال: حادث على الطريق" maxLength={300} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <label style={{ fontSize: 14, fontWeight: 600 }}>على من تُحتسب العمولة؟</label>
               {cancelTarget.paymentMethod === 'CASH' && cancelTarget.commissionStatus === 'DUE' && (

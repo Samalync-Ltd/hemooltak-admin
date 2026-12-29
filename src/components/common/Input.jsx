@@ -28,7 +28,7 @@ const INPUT_MODE = { integer: 'numeric', decimal: 'decimal', phone: 'tel' };
  * and rejects Arabic digits). Not for plate numbers or IBANs, which do
  * contain letters.
  */
-export const Input = forwardRef(({ label, error, className = '', type, style, numeric, onChange, ...props }, ref) => {
+export const Input = forwardRef(({ label, error, className = '', type, style, numeric, onChange, maxLength = 200, ...props }, ref) => {
     // Every password field gets a show/hide toggle; nothing else changes.
     const [isVisible, setIsVisible] = useState(false);
     const isPassword = type === 'password';
@@ -44,6 +44,7 @@ export const Input = forwardRef(({ label, error, className = '', type, style, nu
                 if (clean !== e.target.value) e.target.value = clean;
                 onChange?.(e);
             } : onChange}
+            maxLength={maxLength}
             className={`${styles.input} ${error ? styles.errorInput : ''}`}
             style={isPassword ? { ...style, paddingInlineEnd: 44 } : style}
             {...props}

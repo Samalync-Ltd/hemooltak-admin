@@ -65,7 +65,7 @@ export const TestBalanceCard = ({ uid }) => {
           <Input label="المبلغ (ر.س)" numeric="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} disabled={busy} />
         </div>
         <div style={{ flex: '2 1 240px' }}>
-          <Input label="ملاحظة (مطلوبة)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="مثال: رصيد تجريبي لاختبار رحلة كاملة" disabled={busy} />
+          <Input label="ملاحظة (مطلوبة)" value={note} onChange={(e) => setNote(e.target.value)} placeholder="مثال: رصيد تجريبي لاختبار رحلة كاملة" maxLength={500} disabled={busy} />
         </div>
         <Button type="submit" variant="primary" isLoading={busy} disabled={busy}>إضافة الرصيد</Button>
       </form>

@@ -14,7 +14,7 @@ const call = (name) => httpsCallable(functions, name);
 
 const money = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-/** Arabic per backend `details.reason` — all 29 in INTEGRATION.md §18. */
+/** Arabic messages for backend reasons surfaced by admin actions (§18). */
 const REASON_MESSAGES = {
     // Admin actions
     DOCUMENTS_NOT_APPROVED: ({ missing }) => (Array.isArray(missing) && missing.length > 0
@@ -33,6 +33,7 @@ const REASON_MESSAGES = {
     // Cash trips and refunds (INTEGRATION.md §20.5)
     COMMISSION_NOT_DUE: () => 'لا توجد عمولة مستحقة الاسترجاع على هذه الرحلة. حدّث الصفحة.',
     PAYMENT_REFUND_NOT_DUE: () => 'لا يوجد مبلغ مستحق الاسترداد لهذه العملية. حدّث الصفحة.',
+    RATE_LIMITED: () => 'تجاوزت الحد المسموح من المحاولات. انتظر قليلاً ثم حاول مرة أخرى.',
     PHONE_UNCHANGED: () => 'هذا هو رقم الجوال الحالي.',
     SHIPMENT_NOT_OPEN: () => 'هذه الشحنة لم تعد متاحة.',
     SITE_DETAILS_LOCKED: () => 'لا يمكن تعديل تفاصيل الموقع بعد إسناد الشحنة.',
@@ -63,6 +64,7 @@ const REASON_MESSAGES = {
     // Platform setup
     PLATFORM_NOT_CONFIGURED: () => 'حدث خطأ في المنصة — نسبة العمولة غير مضبوطة في صفحة العمولات.',
     PHONE_LOGIN_UNAVAILABLE: () => 'حدث خطأ في المنصة، حاول لاحقاً',
+    TEXT_TOO_LONG: ({ max }) => `النص طويل جداً. الحد الأقصى ${max} حرفاً.`,
 };
 
 /**
@@ -379,8 +381,12 @@ const COMMISSION_REFUSALS = [
  * accepted after the change. Resolves { commissionPercent, previousPercent }.
  */
 export const setCommissionPercent = async (value) => {
+    const percent = Number(value);
+    if (!Number.isFinite(percent) || percent < 1 || percent > 100) {
+        throw new Error('النسبة يجب أن تكون بين 1 و100.');
+    }
     try {
-        return (await call('setCommissionPercent')({ value })).data;
+        return (await call('setCommissionPercent')({ value: percent })).data;
     } catch (err) {
         const refusal = (err?.code === 'functions/invalid-argument')
             && COMMISSION_REFUSALS.find(([pattern]) => pattern.test(err.message || ''));

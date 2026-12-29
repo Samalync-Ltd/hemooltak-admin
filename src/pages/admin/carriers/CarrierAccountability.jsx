@@ -47,12 +47,14 @@ export const CarrierAccountability = () => {
       ? 'سبب رفع الإيقاف وتصفير الإنذارات:'
       : `سبب رفع الإيقاف (ستبقى الإنذارات ${carrier.warnings}، وأي إلغاء قادم قد يعيد الإيقاف):`);
     if (!reason || !reason.trim()) return;
+    if (reason.trim().length > 300) { alert('السبب يجب ألا يتجاوز 300 حرف.'); return; }
     run(carrier.id, () => liftSuspension(carrier.id, reason.trim(), resetWarnings));
   };
 
   const handleForgiveDebt = (carrier) => {
     const reason = window.prompt(`إعفاء الناقل من المديونية (${carrier.outstandingDebt} ر.س).\nسبب الإعفاء:`);
     if (!reason || !reason.trim()) return;
+    if (reason.trim().length > 300) { alert('السبب يجب ألا يتجاوز 300 حرف.'); return; }
     const amountInput = window.prompt('المبلغ المعفى (اتركه فارغاً لإعفاء كامل المديونية):', '');
     if (amountInput === null) return;
     const amount = amountInput.trim() ? Number(amountInput) : undefined;
