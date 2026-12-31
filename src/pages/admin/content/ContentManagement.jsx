@@ -68,7 +68,6 @@ export const ContentManagement = () => {
           <textarea 
             value={content.aboutUs}
             onChange={(e) => setContent(prev => ({ ...prev, aboutUs: e.target.value }))}
-            maxLength={200}
             style={{
               width: '100%',
               minHeight: 250,
@@ -96,7 +95,6 @@ export const ContentManagement = () => {
           <textarea 
             value={content.terms}
             onChange={(e) => setContent(prev => ({ ...prev, terms: e.target.value }))}
-            maxLength={200}
             style={{
               width: '100%',
               minHeight: 250,
