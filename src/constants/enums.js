@@ -207,7 +207,7 @@ export const ErrorReason = {
 
 // Cash trips (INTEGRATION.md §20). Trips agreed before cash have no paymentMethod.
 export const PaymentMethodAr = {
-    CASH: 'كاش',
+    CASH: 'الدفع للناقل مباشرة عند التسليم',
     WALLET: 'محفظة',
 };
 

@@ -247,7 +247,7 @@ export const CommissionsDashboard = () => {
               {totalCommission.toLocaleString('en-US')} ر.س
             </div>
             <div className="text-helper" style={{ marginTop: 4 }}>
-              المحصّل فعلاً: من المحفظة في الرحلات القديمة، أو مدفوعاً إلكترونياً في رحلات الكاش.
+              المحصّل فعلاً: من المحفظة في الرحلات القديمة، أو إلكترونياً في الرحلات التي يكون فيها الدفع للناقل مباشرة عند التسليم.
               {totalAddedToDebt > 0 && ` إضافة إلى ${totalAddedToDebt.toLocaleString('en-US')} ر.س أُضيفت لمستحقات الحسابات ولم تُحصَّل بعد.`}
             </div>
           </div>
